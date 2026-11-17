@@ -48,7 +48,7 @@ abstract class FilePickerPlatform extends PlatformInterface {
     throw UnimplementedError('install() has not been implemented.');
   }
 
-  Future<bool> requestInstallPermission(){
+  Future<bool> requestInstallPermission() {
     throw UnimplementedError('requestInstallPermission() has not been implemented.');
   }
 
@@ -62,7 +62,7 @@ abstract class FilePickerPlatform extends PlatformInterface {
     required Future<PageData<T>> Function(int) fetchData,
     required ItemWidgetBuilder<T> itemBuilder,
     required FileViewerController<T> controller,
-    EdgeInsets contentPadding = .zero,
+    EdgeInsetsGeometry contentPadding = .zero,
     WidgetBuilder? firstPageProgressIndicatorBuilder,
     WidgetBuilder? newPageProgressIndicatorBuilder,
     WidgetBuilder? noItemsFoundIndicatorBuilder,

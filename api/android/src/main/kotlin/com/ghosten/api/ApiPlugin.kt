@@ -38,7 +38,7 @@ class ApiPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, ServiceConnec
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
-            "getLocalIpAddress" -> result.success(getLocalIpAddress())
+            "localIpAddress" -> result.success(getLocalIpAddress())
             "databasePath" -> result.success(apiService?.databasePath?.path)
             "initialized" -> {
                 if (serviceConnected) {

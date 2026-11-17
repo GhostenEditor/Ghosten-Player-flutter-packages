@@ -29,7 +29,7 @@ class FilePickerDialog<T> extends StatefulWidget {
   });
 
   final Widget? defaultTitle;
-  final EdgeInsets contentPadding;
+  final EdgeInsetsGeometry contentPadding;
   final Widget Function(T?) titleBuilder;
   final List<Widget> actions;
   final Future<PageData<T>> Function(int) fetchData;
@@ -243,7 +243,7 @@ class _FileViewer<T> extends StatefulWidget {
   final WidgetBuilder? newPageProgressIndicatorBuilder;
   final WidgetBuilder? noItemsFoundIndicatorBuilder;
   final WidgetBuilder? firstPageErrorIndicatorBuilder;
-  final EdgeInsets contentPadding;
+  final EdgeInsetsGeometry contentPadding;
 
   @override
   State<_FileViewer<T>> createState() => _FileViewerState();

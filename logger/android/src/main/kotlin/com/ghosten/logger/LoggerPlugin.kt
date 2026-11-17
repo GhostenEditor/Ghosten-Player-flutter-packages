@@ -35,14 +35,14 @@ class LoggerPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, ServiceCon
         if (call.method == "logQueryPage") {
             coroutineScope.launch(Dispatchers.Main) {
                 val data = withContext(Dispatchers.IO) {
-
                     logcatService?.queryLogPage(
                         call.argument("limit")!!,
                         call.argument<Number>("cursor")?.toLong(),
-                        call.argument("filename")
+                        call.argument("filename"),
+                        call.argument("maxLevel"),
                     )
                 }
-                result.success(data)
+                result.success(data?.toHashMap())
             }.start()
         } else {
             result.notImplemented()

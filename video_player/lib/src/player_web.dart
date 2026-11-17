@@ -185,7 +185,7 @@ class PlayerWeb extends PlayerPlatform {
   Future<void> updateSource(Map<String, dynamic> source, int index) async {}
 
   @override
-  Future<void> setPlayerOption(String optionName, dynamic optionValue) async {}
+  Future<void> setPlayerConfiguration(Map<String, dynamic> configuration) async {}
 
   @override
   Future<void> setSubtitleStyle(List<int> style) async {}

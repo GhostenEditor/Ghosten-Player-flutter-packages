@@ -71,7 +71,7 @@ class MethodChannelFilePicker extends FilePickerPlatform {
     required Future<PageData<T>> Function(int) fetchData,
     required ItemWidgetBuilder<T> itemBuilder,
     required FileViewerController<T> controller,
-    EdgeInsets contentPadding = .zero,
+    EdgeInsetsGeometry contentPadding = .zero,
     WidgetBuilder? firstPageProgressIndicatorBuilder,
     WidgetBuilder? newPageProgressIndicatorBuilder,
     WidgetBuilder? noItemsFoundIndicatorBuilder,

@@ -35,29 +35,17 @@ class GhostenPlayerView internal constructor(
     class Builder internal constructor(
         private val context: Context, private val activity: Activity, private val mChannel: MethodChannel
     ) {
+        private lateinit var playerType: String
         private var autoPip: Boolean = false
         private var backgroundColor: Int? = null
         private var preferredSubtitleLanguage: String? = null
         private var preferredAudioLanguage: String? = null
         private var subtitleStyle: List<Int>? = null
-        fun media3Builder(): Media3Builder {
-            return Media3Builder(
-                context,
-                activity,
-                mChannel,
-                autoPip,
-                backgroundColor,
-                preferredSubtitleLanguage,
-                preferredAudioLanguage,
-                subtitleStyle
-            )
-        }
+        private lateinit var configuration: HashMap<String, Any?>
 
-        fun mpvBuilder(): MpvBuilder {
-            return MpvBuilder(
-                context, activity, mChannel, autoPip, backgroundColor, preferredSubtitleLanguage,
-                preferredAudioLanguage, subtitleStyle
-            )
+        fun setPlayerType(playerType: String): Builder {
+            this.playerType = playerType
+            return this
         }
 
         fun setAutoPip(autoPip: Boolean): Builder {
@@ -84,82 +72,40 @@ class GhostenPlayerView internal constructor(
             this.subtitleStyle = subtitleStyle
             return this
         }
-    }
 
-    class Media3Builder internal constructor(
-        private val context: Context,
-        private val activity: Activity,
-        private val mChannel: MethodChannel,
-        private var autoPip: Boolean = false,
-        private val backgroundColor: Int?,
-        private var preferredSubtitleLanguage: String?,
-        private var preferredAudioLanguage: String?,
-        private val subtitleStyle: List<Int>?,
-    ) {
-        private var extensionRendererMode: Int? = null
-        private var enableDecoderFallback: Boolean? = null
-
-        fun setExtensionRendererMode(extensionRendererMode: Int?): Media3Builder {
-            this.extensionRendererMode = extensionRendererMode
+        fun setConfiguration(configuration: HashMap<String, Any?>): Builder {
+            this.configuration = configuration
             return this
         }
 
-        fun setEnableDecoderFallback(enableDecoderFallback: Boolean?): Media3Builder {
-            this.enableDecoderFallback = enableDecoderFallback
-            return this
-        }
-
-        fun build(): GhostenPlayerView {
+        fun build(): GhostenPlayerView? {
 //            val thumbnailThread = ThumbnailThread(context)
             return GhostenPlayerView(
-                context, activity, mChannel, autoPip, Media3Player(
-                    context,
-                    extensionRendererMode,
-                    enableDecoderFallback,
-                    backgroundColor,
-                    preferredSubtitleLanguage,
-                    preferredAudioLanguage,
-                    subtitleStyle,
-                )
-            )
-        }
-    }
+                context, activity, mChannel, autoPip, when (playerType) {
+                    "media3" -> {
+                        Media3Player(
+                            context,
+                            configuration,
+                            backgroundColor,
+                            preferredSubtitleLanguage,
+                            preferredAudioLanguage,
+                            subtitleStyle,
+                        )
+                    }
 
-    class MpvBuilder internal constructor(
-        private val context: Context,
-        private val activity: Activity,
-        private val mChannel: MethodChannel,
-        private var autoPip: Boolean = false,
-        private val backgroundColor: Int?,
-        private var preferredSubtitleLanguage: String?,
-        private var preferredAudioLanguage: String?,
-        private val subtitleStyle: List<Int>?,
-    ) {
-        private var version: String? = null
-        private var hwdec: Boolean = false
+                    "mpv" -> {
+                        MpvPlayer(
+                            context,
+                            configuration,
+                            preferredSubtitleLanguage,
+                            preferredAudioLanguage,
+                            backgroundColor,
+                            subtitleStyle
+                        )
+                    }
 
-        fun setVersion(version: String): MpvBuilder {
-            this.version = version
-            return this
-        }
-
-        fun setHwdec(hwdec: Boolean): MpvBuilder {
-            this.hwdec = hwdec
-            return this
-        }
-
-        fun build(): GhostenPlayerView {
-            assert(version != null)
-            return GhostenPlayerView(
-                context, activity, mChannel, autoPip, MpvPlayer(
-                    context,
-                    version!!,
-                    hwdec,
-                    preferredSubtitleLanguage,
-                    preferredAudioLanguage,
-                    backgroundColor,
-                    subtitleStyle
-                )
+                    else -> return null
+                }
             )
         }
     }

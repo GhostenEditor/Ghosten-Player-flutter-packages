@@ -32,13 +32,11 @@ class PlayerPlatformView extends StatefulWidget {
     this.autoPip = false,
     required this.playerType,
     this.initializeFailed,
-    this.mpvVersion,
-    required this.extensionRendererMode,
-    required this.enableDecoderFallback,
     required this.subtitleStyle,
     this.preferredSubtitleLanguage,
     this.preferredAudioLanguage,
     this.controls,
+    this.configuration,
   });
 
   final Widget? controls;
@@ -46,12 +44,10 @@ class PlayerPlatformView extends StatefulWidget {
   final Function(PlatformException)? initializeFailed;
   final bool autoPip;
   final PlayerType playerType;
-  final String? mpvVersion;
-  final int extensionRendererMode;
   final String? preferredSubtitleLanguage;
   final String? preferredAudioLanguage;
-  final bool enableDecoderFallback;
   final List<int> subtitleStyle;
+  final Map<String, dynamic>? configuration;
 
   @override
   State<PlayerPlatformView> createState() => _PlayerPlatformViewState();
@@ -60,14 +56,15 @@ class PlayerPlatformView extends StatefulWidget {
 class _PlayerPlatformViewState extends State<PlayerPlatformView> {
   late final creationParams = <String, dynamic>{
     'type': widget.playerType.name,
-    'mpvVersion': widget.mpvVersion,
     'preferredSubtitleLanguage': widget.preferredSubtitleLanguage,
     'preferredAudioLanguage': widget.preferredAudioLanguage,
     'autoPip': widget.autoPip,
-    'extensionRendererMode': widget.extensionRendererMode,
-    'enableDecoderFallback': widget.enableDecoderFallback,
     'subtitleStyle': widget.subtitleStyle,
-    'backgroundColor': Theme.of(context).scaffoldBackgroundColor.toARGB32(),
+    'backgroundColor': switch (Theme.brightnessOf(context)) {
+      Brightness.dark => Colors.black,
+      Brightness.light => Theme.of(context).scaffoldBackgroundColor,
+    }.toARGB32(),
+    'configuration': widget.configuration,
   };
   bool _loaded = false;
 

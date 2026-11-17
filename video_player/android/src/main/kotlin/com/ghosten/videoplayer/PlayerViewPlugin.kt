@@ -37,29 +37,16 @@ class PlayerViewPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallH
         when (call.method) {
             "create" -> {
                 if (mPlayerView == null) {
-                    val builder = GhostenPlayerView.Builder(activity.applicationContext, activity, mChannel)
+                    mPlayerView = GhostenPlayerView.Builder(activity.applicationContext, activity, mChannel)
+                        .setPlayerType(call.argument("type") ?: "")
                         .setPreferredSubtitleLanguage(call.argument("preferredSubtitleLanguage"))
                         .setPreferredAudioLanguage(call.argument("preferredAudioLanguage"))
                         .setAutoPip(call.argument("autoPip") ?: true)
                         .setSubtitleStyle(call.argument("subtitleStyle"))
                         .setBackgroundColor(call.argument<Long>("backgroundColor")?.toInt())
-                    when (call.argument("type") as String?) {
-                        "media3" -> {
-                            mPlayerView = builder.media3Builder()
-                                .setEnableDecoderFallback(call.argument("enableDecoderFallback"))
-                                .setExtensionRendererMode(call.argument("extensionRendererMode"))
-                                .build()
-                            mRootView.addView(mPlayerView!!.view, 0)
-                        }
-
-                        "mpv" -> {
-                            mPlayerView = builder.mpvBuilder()
-                                .setHwdec(true)
-                                .setVersion(call.argument("mpvVersion") ?: "")
-                                .build()
-                            mRootView.addView(mPlayerView!!.view, 0)
-                        }
-                    }
+                        .setConfiguration(call.argument("configuration") ?: hashMapOf())
+                        .build()
+                    mRootView.addView(mPlayerView!!.view, 0)
                 }
                 result.success(null)
             }

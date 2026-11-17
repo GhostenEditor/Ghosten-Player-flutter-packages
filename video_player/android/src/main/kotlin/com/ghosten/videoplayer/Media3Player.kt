@@ -24,8 +24,7 @@ import io.github.peerless2012.ass.media.type.AssRenderType
 
 class Media3Player(
     private val context: Context,
-    private var extensionRendererMode: Int?,
-    private var enableDecoderFallback: Boolean?,
+    configuration: HashMap<String, Any?>,
     backgroundColor: Int?,
     private var preferredSubtitleLanguage: String?,
     private var preferredAudioLanguage: String?,
@@ -35,18 +34,20 @@ class Media3Player(
 //        .setUserAgent(USER_AGENT)
         .setAllowCrossProtocolRedirects(true)
     private var mPlaylist: Array<Video> = arrayOf()
-    private val mplayerView: PlayerView = View.inflate(context, R.layout.player_view, null) as PlayerView
+    private val mPlayerView: PlayerView = View.inflate(context, R.layout.player_view, null) as PlayerView
+    private val mSubtitleView = mPlayerView.findViewById<SubtitleView>(androidx.media3.ui.R.id.exo_subtitles)
     private lateinit var handler: Handler
     private var mLastTotalRxBytes: Long? = null
     private var mNetworkSpeed: Long = 0
     private lateinit var mPlayer: ExoPlayer
+    private var mConfiguration: Media3Configuration = configuration.toConfiguration()
     override val player: Player
         get() = mPlayer
 
     init {
         if (backgroundColor != null) {
-            mplayerView.setShutterBackgroundColor(backgroundColor)
-            mplayerView.setBackgroundColor(backgroundColor)
+            mPlayerView.setShutterBackgroundColor(backgroundColor)
+            mPlayerView.setBackgroundColor(backgroundColor)
         }
 
         initPlayer()
@@ -58,14 +59,11 @@ class Media3Player(
     }
 
     private fun initPlayer() {
-        mPlayer = ExoPlayer.Builder(context)
+        val builder = ExoPlayer.Builder(context)
             .setRenderersFactory(
                 DefaultRenderersFactory(context)
-                    .setEnableDecoderFallback(enableDecoderFallback ?: false)
-                    .setExtensionRendererMode(
-                        extensionRendererMode
-                            ?: DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
-                    )
+                    .setEnableDecoderFallback(mConfiguration.enableDecoderFallback)
+                    .setExtensionRendererMode(mConfiguration.extensionRendererMode)
                     .forceEnableMediaCodecAsynchronousQueueing()
             )
             .setMediaSourceFactory(
@@ -74,10 +72,16 @@ class Media3Player(
                 )
             )
             .setSeekParameters(SeekParameters(3000000, 3000000))
-//            .build()
-            .buildWithAssSupport(
-                context, AssRenderType.CUES
+        if (mConfiguration.useLibAss) {
+            mPlayer = builder.buildWithAssSupport(
+                context,
+                subtitleView = mSubtitleView,
+                renderType = AssRenderType.OVERLAY_OPEN_GL
             )
+        } else {
+            mPlayer = builder.build()
+        }
+
         player.playWhenReady = true
         player.trackSelectionParameters = player.trackSelectionParameters
             .buildUpon()
@@ -87,7 +91,7 @@ class Media3Player(
             .build()
         (player as ExoPlayer).addAnalyticsListener(EventLogger())
         player.prepare()
-        mplayerView.player = player
+        mPlayerView.player = player
         handler = Handler(player.applicationLooper)
     }
 
@@ -117,34 +121,11 @@ class Media3Player(
         )
     }
 
-//    override fun play() {
-//        when (player.playbackState) {
-//            Player.STATE_BUFFERING -> {
-//                player.play()
-//            }
-//
-//            Player.STATE_ENDED -> {
-//                if (player.mediaItemCount > 0)
-//                    player.seekTo(0, mPlaylist[0].startPosition)
-//            }
-//
-//            Player.STATE_IDLE -> {
-//                player.prepare()
-//                player.play()
-//            }
-//
-//            Player.STATE_READY -> {
-//                player.play()
-//            }
-//        }
-//    }
-
-
     override val playlist: Array<Video>
         get() = mPlaylist
 
     override val playerView: View
-        get() = mplayerView
+        get() = mPlayerView
 
     override val networkSpeed: Long
         get() = mNetworkSpeed
@@ -162,11 +143,10 @@ class Media3Player(
             mPlaylist = arrayOf()
             player.clearMediaItems()
         }
-
     }
 
     override fun setTransform(matrix: ArrayList<Double>) {
-        val videoView = mplayerView.findViewById<PlayerView>(R.id.video_view)
+        val videoView = mPlayerView.findViewById<PlayerView>(R.id.video_view)
         videoView.animationMatrix = Matrix().apply {
             setValues(matrix.map { it.toFloat() }.toFloatArray())
         }
@@ -175,7 +155,7 @@ class Media3Player(
 
     override fun setAspectRatio(aspectRatio: Float?) {
         val contentFrame =
-            mplayerView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)
+            mPlayerView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)
         contentFrame.setAspectRatio(
             aspectRatio ?: if (player.videoSize.height == 0) {
                 1.778f
@@ -187,7 +167,7 @@ class Media3Player(
     }
 
     override fun setResizeMode(mode: Int) {
-        mplayerView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame).resizeMode = mode
+        mPlayerView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame).resizeMode = mode
     }
 
     override fun setTrack(trackType: String?, trackId: String?) {
@@ -233,24 +213,14 @@ class Media3Player(
 //        }
     }
 
-    override fun setPlayerOption(name: String, value: Any) {
-        when (name) {
-            "extensionRendererMode" -> {
-                extensionRendererMode = value as Int
-                resetPlayer()
-            }
-
-            "enableDecoderFallback" -> {
-                enableDecoderFallback = value as Boolean
-                resetPlayer()
-            }
-        }
+    override fun setPlayerConfiguration(value: HashMap<String, Any?>) {
+        mConfiguration = value.toConfiguration()
+        resetPlayer()
     }
 
     override fun setSubtitleStyle(style: List<Int>) {
         if (style.size != 4) return
-        val subtitle = mplayerView.findViewById<SubtitleView>(androidx.media3.ui.R.id.exo_subtitles)
-        subtitle.setStyle(
+        mSubtitleView.setStyle(
             CaptionStyleCompat(
                 style[0],
                 style[1],
@@ -261,6 +231,19 @@ class Media3Player(
             )
         )
     }
+
+    private data class Media3Configuration(
+        val extensionRendererMode: Int,
+        val enableDecoderFallback: Boolean,
+        val useLibAss: Boolean,
+    )
+
+    private fun Map<String, Any?>.toConfiguration(): Media3Configuration =
+        Media3Configuration(
+            this["extensionRendererMode"] as Int? ?: DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,
+            this["enableDecoderFallback"] as Boolean? ?: false,
+            this["useLibAss"] as Boolean? ?: true
+        )
 
     companion object {
 //        private const val USER_AGENT =

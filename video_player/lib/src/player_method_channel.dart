@@ -67,8 +67,8 @@ class MethodChannelPlayer extends PlayerPlatform {
   }
 
   @override
-  Future<void> setPlayerOption(String optionName, dynamic optionValue) {
-    return _channel.invokeMethod('setPlayerOption', {'name': optionName, 'value': optionValue});
+  Future<void> setPlayerConfiguration(Map<String, dynamic> configuration) {
+    return _channel.invokeMethod('setPlayerConfiguration', configuration);
   }
 
   @override

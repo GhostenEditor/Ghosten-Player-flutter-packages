@@ -188,7 +188,7 @@ class PlayerController extends PlayerBaseController {
       if (fatalError.value != null) {
         fatalError.value = null;
       }
-      await setSource(null);
+      // await setSource(null);
       if (onPlaybackStatusUpdate != null && _playlistItem.value != null) {
         await onPlaybackStatusUpdate!(
           _playlistItem.value!.others,
@@ -316,7 +316,7 @@ class PlayerController extends PlayerBaseController {
     return PlayerPlatform.instance.setSubtitleStyle(style);
   }
 
-  static Future<void> setPlayerOption(String optionName, dynamic optionValue) {
-    return PlayerPlatform.instance.setPlayerOption(optionName, optionValue);
+  static Future<void> setPlayerConfiguration(Map<String, dynamic> configuration) {
+    return PlayerPlatform.instance.setPlayerConfiguration(configuration);
   }
 }

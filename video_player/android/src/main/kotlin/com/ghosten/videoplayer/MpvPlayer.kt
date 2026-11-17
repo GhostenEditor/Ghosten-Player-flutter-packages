@@ -8,37 +8,45 @@ import io.flutter.plugin.common.MethodChannel
 
 
 class MpvPlayer(
-    context: Context, version: String, hwdec: Boolean,
+    context: Context,
+    configuration: HashMap<String, Any?>,
     preferredSubtitleLanguage: String?,
     preferredAudioLanguage: String?,
     backgroundColor: Int?,
     subtitleStyle: List<Int>?,
-) : MpvBasePlayer(context, version, hwdec, preferredSubtitleLanguage, preferredAudioLanguage, backgroundColor),
-    GhostenPlayer {
+) : GhostenPlayer {
+    private val mConfiguration: MpvConfiguration = configuration.toConfiguration()
     override val player: Player
-        get() = this
+        field: MpvBasePlayer = MpvBasePlayer(
+            context,
+            mConfiguration.version,
+            mConfiguration.hwdec,
+            preferredSubtitleLanguage,
+            preferredAudioLanguage,
+            backgroundColor
+        )
     override val playlist: Array<Video>
         get() = arrayOf()
     override val playerView: View
-        get() = surfaceView
+        get() = player.surfaceView
 
     override val networkSpeed: Long
-        get() = mNetworkSpeed
+        get() = player.mNetworkSpeed
 
     override fun updateSource(video: Video) {
-        setMediaItem(video.toMediaItem(), video.startPosition)
+        player.setMediaItem(video.toMediaItem(), video.startPosition)
     }
 
     override fun setSource(video: Video?) {
         if (video != null) {
-            setMediaItem(video.toMediaItem(), video.startPosition)
+            player.setMediaItem(video.toMediaItem(), video.startPosition)
         } else {
-            clearMediaItems()
+            player.clearMediaItems()
         }
     }
 
     override fun setTransform(matrix: ArrayList<Double>) {
-        surfaceView.animationMatrix = Matrix().apply {
+        player.surfaceView.animationMatrix = Matrix().apply {
             setValues(matrix.map { it.toFloat() }.toFloatArray())
         }
     }
@@ -67,9 +75,20 @@ class MpvPlayer(
     override fun getVideoThumbnail(result: MethodChannel.Result, timeMs: Long) {
     }
 
-    override fun setPlayerOption(name: String, value: Any) {
+    override fun setPlayerConfiguration(value: HashMap<String, Any?>) {
     }
 
     override fun setSubtitleStyle(style: List<Int>) {
     }
+
+    private data class MpvConfiguration(
+        val version: String,
+        val hwdec: Boolean,
+    )
+
+    private fun Map<String, Any?>.toConfiguration(): MpvConfiguration =
+        MpvConfiguration(
+            this["version"] as String? ?: "",
+            this["hwdec"] as Boolean? ?: true,
+        )
 }

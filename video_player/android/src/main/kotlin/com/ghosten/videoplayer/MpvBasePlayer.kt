@@ -18,7 +18,8 @@ import androidx.media3.common.util.Size
 import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.trackselection.TrackSelector
-import com.ghosten.videoplayer.MPVLib.mpvFormat.*
+import com.ghosten.videoplayer.MPVLib.MpvEvent
+import com.ghosten.videoplayer.MPVLib.MpvFormat
 import org.json.JSONArray
 import java.io.File
 import java.io.FileNotFoundException
@@ -26,8 +27,8 @@ import java.io.FileNotFoundException
 @SuppressLint("ViewConstructor")
 open class MpvBasePlayer(
     private val context: Context, version: String, hwdec: Boolean,
-    private var preferredSubtitleLanguage: String?,
-    private var preferredAudioLanguage: String?,
+    preferredSubtitleLanguage: String?,
+    preferredAudioLanguage: String?,
     private val backgroundColor: Int?,
 ) : BasePlayer(), MPVLib.EventObserver, SurfaceHolder.Callback {
     val surfaceView: SurfaceView = SurfaceView(context)
@@ -126,7 +127,8 @@ open class MpvBasePlayer(
     private fun initOptions(version: String, hwdec: Boolean) {
         MPVLib.setOptionString("config", "yes")
         MPVLib.setOptionString("config-dir", context.filesDir.path.plus("/mpv/$version"))
-        for (opt in arrayOf("gpu-shader-cache-dir", "icc-cache-dir")) MPVLib.setOptionString(opt, context.cacheDir.path)
+        for (opt in arrayOf("gpu-shader-cache-dir", "icc-cache-dir"))
+            MPVLib.setOptionString(opt, context.cacheDir.path)
 
         MPVLib.setOptionString("profile", "fast")
 
@@ -146,9 +148,11 @@ open class MpvBasePlayer(
         }
         MPVLib.setOptionString("resume-playback", "no")
 
-        MPVLib.setOptionString("vo", "gpu")
+        MPVLib.setOptionString("vo", "gpu-next")
 
         MPVLib.setOptionString("gpu-context", "android")
+        MPVLib.setOptionString("opengl-es", "yes")
+        MPVLib.setOptionString("hwdec-codecs", "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1")
         if (backgroundColor != null)
             MPVLib.setOptionString("background-color", "#${backgroundColor.toHexString()}")
         MPVLib.setOptionString("opengl-es", "yes")
@@ -169,29 +173,29 @@ open class MpvBasePlayer(
     }
 
     private fun observeProperties() {
-        MPVLib.observeProperty("time-pos/full", MPV_FORMAT_INT64)
-        MPVLib.observeProperty("duration/full", MPV_FORMAT_INT64)
-        MPVLib.observeProperty("playlist-playing-pos", MPV_FORMAT_INT64)
-        MPVLib.observeProperty("pause", MPV_FORMAT_FLAG)
-        MPVLib.observeProperty("core-idle", MPV_FORMAT_FLAG)
-        MPVLib.observeProperty("paused-for-cache", MPV_FORMAT_FLAG)
-        MPVLib.observeProperty("seeking", MPV_FORMAT_FLAG)
-        MPVLib.observeProperty("speed", MPV_FORMAT_STRING)
-        MPVLib.observeProperty("track-list", MPV_FORMAT_NONE)
-        MPVLib.observeProperty("video-params/aspect", MPV_FORMAT_DOUBLE)
-        MPVLib.observeProperty("video-params/rotate", MPV_FORMAT_DOUBLE)
-        MPVLib.observeProperty("playlist-pos", MPV_FORMAT_INT64)
-        MPVLib.observeProperty("playlist-count", MPV_FORMAT_INT64)
-        MPVLib.observeProperty("current-tracks/video/image", MPV_FORMAT_NONE)
-        MPVLib.observeProperty("media-title", MPV_FORMAT_STRING)
-        MPVLib.observeProperty("metadata", MPV_FORMAT_NONE)
-        MPVLib.observeProperty("loop-playlist", MPV_FORMAT_NONE)
-        MPVLib.observeProperty("loop-file", MPV_FORMAT_NONE)
-        MPVLib.observeProperty("shuffle", MPV_FORMAT_FLAG)
-        MPVLib.observeProperty("hwdec-current", MPV_FORMAT_NONE)
-        MPVLib.observeProperty("cache-speed", MPV_FORMAT_INT64)
-        MPVLib.observeProperty("estimated-vf-fps", MPV_FORMAT_DOUBLE)
-        MPVLib.observeProperty("end-file/error", MPV_FORMAT_STRING)
+        MPVLib.observeProperty("time-pos/full", MpvFormat.MPV_FORMAT_INT64)
+        MPVLib.observeProperty("duration/full", MpvFormat.MPV_FORMAT_INT64)
+        MPVLib.observeProperty("playlist-playing-pos", MpvFormat.MPV_FORMAT_INT64)
+        MPVLib.observeProperty("pause", MpvFormat.MPV_FORMAT_FLAG)
+        MPVLib.observeProperty("core-idle", MpvFormat.MPV_FORMAT_FLAG)
+        MPVLib.observeProperty("paused-for-cache", MpvFormat.MPV_FORMAT_FLAG)
+        MPVLib.observeProperty("seeking", MpvFormat.MPV_FORMAT_FLAG)
+        MPVLib.observeProperty("speed", MpvFormat.MPV_FORMAT_STRING)
+        MPVLib.observeProperty("track-list", MpvFormat.MPV_FORMAT_NONE)
+        MPVLib.observeProperty("video-params/aspect", MpvFormat.MPV_FORMAT_DOUBLE)
+        MPVLib.observeProperty("video-params/rotate", MpvFormat.MPV_FORMAT_DOUBLE)
+        MPVLib.observeProperty("playlist-pos", MpvFormat.MPV_FORMAT_INT64)
+        MPVLib.observeProperty("playlist-count", MpvFormat.MPV_FORMAT_INT64)
+        MPVLib.observeProperty("current-tracks/video/image", MpvFormat.MPV_FORMAT_NONE)
+        MPVLib.observeProperty("media-title", MpvFormat.MPV_FORMAT_STRING)
+        MPVLib.observeProperty("metadata", MpvFormat.MPV_FORMAT_NONE)
+        MPVLib.observeProperty("loop-playlist", MpvFormat.MPV_FORMAT_NONE)
+        MPVLib.observeProperty("loop-file", MpvFormat.MPV_FORMAT_NONE)
+        MPVLib.observeProperty("shuffle", MpvFormat.MPV_FORMAT_FLAG)
+        MPVLib.observeProperty("hwdec-current", MpvFormat.MPV_FORMAT_NONE)
+        MPVLib.observeProperty("cache-speed", MpvFormat.MPV_FORMAT_INT64)
+        MPVLib.observeProperty("estimated-vf-fps", MpvFormat.MPV_FORMAT_DOUBLE)
+        MPVLib.observeProperty("end-file/error", MpvFormat.MPV_FORMAT_STRING)
 
     }
 
@@ -277,9 +281,9 @@ open class MpvBasePlayer(
                 .setWidth(demuxW ?: Format.NO_VALUE)
                 .setHeight(demuxH ?: Format.NO_VALUE)
                 .setSelectionFlags(
-                    if (forced) {
+                    if (forced ?: false) {
                         C.SELECTION_FLAG_FORCED
-                    } else if (selected) {
+                    } else if (selected ?: false) {
                         C.SELECTION_FLAG_AUTOSELECT
                     } else {
                         C.SELECTION_FLAG_DEFAULT
@@ -394,6 +398,9 @@ open class MpvBasePlayer(
 
             "core-idle" -> {
                 coreIdle = value
+                if(!coreIdle){
+                    surfaceView.setBackgroundColor(Color.TRANSPARENT)
+                }
                 updateStatus()
             }
 
@@ -425,9 +432,9 @@ open class MpvBasePlayer(
     }
 
     override fun event(eventId: Int) {
-        if (eventId == MPVLib.mpvEventId.MPV_EVENT_VIDEO_RECONFIG) {
-            surfaceView.setBackgroundColor(Color.TRANSPARENT)
-        }
+//        if (eventId == MpvEvent.MPV_EVENT_VIDEO_RECONFIG) {
+//            surfaceView.setBackgroundColor(Color.TRANSPARENT)
+//        }
         Log.d("event", "eventId: $eventId")
     }
 
@@ -451,13 +458,16 @@ open class MpvBasePlayer(
     override fun setMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long) {
         this.mediaItem = mediaItems.first()
         val mediaItem = this.mediaItem!!
+//        val subtitles = mediaItem.localConfiguration?.subtitleConfigurations?.map { subtitle ->
+//            subtitle.uri.toString()
+//        }
         MPVLib.command(
             arrayOf(
                 "loadfile",
                 mediaItem.localConfiguration?.uri.toString(),
                 "replace",
                 "0",
-                "start=${startPositionMs / 1000}",
+                "start=${startPositionMs / 1000}"
             )
         )
         mediaItem.localConfiguration?.subtitleConfigurations?.forEach { subtitle ->
@@ -466,8 +476,8 @@ open class MpvBasePlayer(
                     "sub-add", subtitle.uri.toString(), if (subtitle.selectionFlags == C.SELECTION_FLAG_AUTOSELECT) {
                         "select"
                     } else {
-                        ""
-                    }, subtitle.label
+                        "select"
+                    }, subtitle.label ?: ""
                 )
             )
         }

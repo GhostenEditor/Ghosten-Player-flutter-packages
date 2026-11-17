@@ -65,8 +65,8 @@ abstract class PlayerPlatform extends PlatformInterface {
     throw UnimplementedError('getVideoThumbnail() has not been implemented.');
   }
 
-  Future<void> setPlayerOption(String optionName, dynamic optionValue) {
-    throw UnimplementedError('setPlayerOption() has not been implemented.');
+  Future<void> setPlayerConfiguration(Map<String, dynamic> configuration) {
+    throw UnimplementedError('setPlayerConfiguration() has not been implemented.');
   }
 
   Future<void> setSubtitleStyle(List<int> style) {

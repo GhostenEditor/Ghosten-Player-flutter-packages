@@ -8,6 +8,7 @@ import android.util.Log
 import java.io.*
 import java.text.SimpleDateFormat
 import java.util.*
+import java.util.Locale.getDefault
 import kotlin.system.exitProcess
 
 class LogcatService : Service(), Thread.UncaughtExceptionHandler {
@@ -73,7 +74,7 @@ class LogcatService : Service(), Thread.UncaughtExceptionHandler {
             while ((reader!!.readLine().also { line = it }) != null) {
                 writeToFile(getLogFile(), line)
             }
-        } catch (e: IOException) {
+        } catch (_: IOException) {
 //            e.printStackTrace()
         } finally {
             cleanup()
@@ -109,7 +110,7 @@ class LogcatService : Service(), Thread.UncaughtExceptionHandler {
             fileWriter!!.write(logLine + "\n")
             fileWriter!!.flush()
             fileWriter!!.close()
-        } catch (e: IOException) {
+        } catch (_: IOException) {
 //            e.printStackTrace()
         }
     }
@@ -126,28 +127,24 @@ class LogcatService : Service(), Thread.UncaughtExceptionHandler {
 
     // todo: 改为读取日期删除
     private fun deleteOldLogFiles() {
-        var dir = File(cacheDir.path.plus("/logs"))
+        val dir = File(cacheDir.path.plus(LOG_DIRECTORY))
         val logList = dir.listFiles()?.filter { it.extension == "log" }?.map { it.name }?.sortedByDescending { it }
         if (logList == null) return
         var index = LOG_FILE_MAX_COUNT - 1
         while (index < logList.size) {
             val filename = logList[index]
-            var file = File(dir.path.plus("/$filename"))
+            val file = File(dir.path.plus("/$filename"))
             if (file.exists()) file.delete()
             index++
         }
     }
 
-    public fun queryLogPage(limit: Int, cursor: Long?, filename: String?): HashMap<String, Any> {
-        var dir = File(cacheDir.path.plus("/logs"))
+    fun queryLogPage(limit: Int, cursor: Long?, filename: String?, maxLevel: Int?): LogPage {
+        val dir = File(cacheDir.path.plus(LOG_DIRECTORY))
         val logList = dir.listFiles()?.filter { it.extension == "log" }?.map { it.name }?.sortedByDescending { it }
 
         if (logList == null) {
-            return HashMap<String, Any>().apply {
-                this["data"] = listOf<String>()
-                this["cursor"] = 0
-                this["isEnd"] = true
-            }
+            return LogPage(listOf(), 0, true)
         }
 
         var index = if (filename != null) {
@@ -157,27 +154,34 @@ class LogcatService : Service(), Thread.UncaughtExceptionHandler {
         var fn = logList[index]
         var c = cursor
         var isEnd = false
-        var isFirstFile = true
 
-        var lines = mutableListOf<String>()
+        val lines = mutableListOf<LogItem>()
+        var lastItem: LogItem? = null
         while (index < logList.size && lines.size < limit) {
             fn = logList[index]
-            var data = File(dir.path.plus("/$fn")).readLinesReversed(limit, if (isFirstFile) c else null)
-            lines.addAll(data.data)
+            val data = File(dir.path.plus("/$fn")).readLinesReversed(limit, if (!isEnd) c else null)
+            for (line in data.data) {
+                val logItem = line.parse()
+                if (logItem.level > (maxLevel ?: Int.MAX_VALUE)) continue
+                if (lastItem == null) {
+                    lastItem = logItem
+                } else {
+                    if (lastItem.isSameItem(logItem)) {
+                        lastItem = logItem + lastItem
+                    } else {
+                        lines.add(lastItem)
+                        lastItem = logItem
+                    }
+                }
+            }
             c = data.cursor
             isEnd = data.isEnd
-            index++
-            isFirstFile = false
+            if (isEnd) index++
         }
 
         if (index < logList.size && isEnd) isEnd = false
 
-        return HashMap<String, Any>().apply {
-            this["data"] = lines
-            this["cursor"] = c ?: 0
-            this["isEnd"] = isEnd
-            if (fn != null) this["filename"] = fn
-        }
+        return LogPage(lines, c ?: 0, isEnd, fn)
     }
 
     companion object {
@@ -185,6 +189,7 @@ class LogcatService : Service(), Thread.UncaughtExceptionHandler {
         const val LOG_FILE_MAX_COUNT = 100
         const val TAG = "Logger"
         const val SIMPLE_DATE_FORMAT = "yyyy-MM-dd"
+        const val LOG_DIRECTORY = "/logs"
     }
 }
 
@@ -229,3 +234,59 @@ fun File.readLinesReversed(limit: Int, cursor: Long?): ReadFileLines {
 }
 
 data class ReadFileLines(var data: List<String>, var cursor: Long, var isEnd: Boolean)
+
+data class LogPage(
+    val data: List<LogItem>,
+    val cursor: Long,
+    val isEnd: Boolean,
+    val filename: String? = null,
+)
+
+fun LogPage.toHashMap(): HashMap<String, Any?> = hashMapOf(
+    "data" to data.map { it.toHashMap() }.toList(),
+    "cursor" to cursor,
+    "isEnd" to isEnd,
+    "filename" to filename
+)
+
+data class LogItem(
+    val level: Int,
+    val dateTime: String?,
+    val tag: String?,
+    val message: String,
+    val raw: String,
+) {
+    operator fun plus(other: LogItem): LogItem {
+        return LogItem(level, dateTime, tag, message + '\n' + other.message, raw + '\n' + other)
+    }
+
+    fun isSameItem(other: LogItem): Boolean {
+        return level == other.level && dateTime == other.dateTime && tag == other.tag
+    }
+}
+
+private val regExp = Regex("""^([\d-]+?)\s+([\d:.]+?)\s+(\d+?)\s+(\d+?)\s+(\w?)\s+([\w.\-_\s]+?):\s+?(.*?)$""")
+
+fun LogItem.toHashMap(): HashMap<String, Any?> = hashMapOf(
+    "level" to level,
+    "dateTime" to dateTime,
+    "message" to message,
+    "tag" to tag,
+    "raw" to raw,
+)
+
+fun String.parse(): LogItem = regExp.find(this)?.let {
+    val level = when (it.groupValues[5].uppercase(getDefault())) {
+        "V" -> 4
+        "D" -> 3
+        "I" -> 2
+        "W" -> 1
+        "E" -> 0
+        "F" -> 0
+        else -> 0
+    }
+    val dateTime = it.groupValues[1] + " " + it.groupValues[2]
+    val tag = it.groupValues[6]
+    val message = it.groupValues[7]
+    return LogItem(level, dateTime, tag, message, this)
+} ?: LogItem(-1, null, null, this, this)

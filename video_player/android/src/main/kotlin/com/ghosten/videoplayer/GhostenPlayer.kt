@@ -11,10 +11,9 @@ interface GhostenPlayer : MethodChannel.MethodCallHandler {
     val playerView: View
     val networkSpeed: Long
 
-    //    fun play()
-//    fun pause()
-//    fun seekTo(positionMs: Long)
-//    fun seekTo(mediaItemIndex: Int, positionMs: Long)
+    //    fun pause()
+    //    fun seekTo(positionMs: Long)
+    //    fun seekTo(mediaItemIndex: Int, positionMs: Long)
     fun updateSource(video: Video)
     fun setSource(video: Video?)
     fun setTransform(matrix: ArrayList<Double>)
@@ -22,8 +21,30 @@ interface GhostenPlayer : MethodChannel.MethodCallHandler {
     fun setResizeMode(mode: Int)
     fun setTrack(trackType: String?, trackId: String?)
     fun getVideoThumbnail(result: MethodChannel.Result, timeMs: Long)
-    fun setPlayerOption(name: String, value: Any)
+    fun setPlayerConfiguration(value: HashMap<String, Any?>)
     fun setSubtitleStyle(style: List<Int>)
+
+    fun play() {
+        when (player.playbackState) {
+            Player.STATE_BUFFERING -> {
+                player.play()
+            }
+
+            Player.STATE_ENDED -> {
+                if (player.mediaItemCount > 0)
+                    player.seekTo(0, playlist[0].startPosition)
+            }
+
+            Player.STATE_IDLE -> {
+                player.prepare()
+                player.play()
+            }
+
+            Player.STATE_READY -> {
+                player.play()
+            }
+        }
+    }
 
     @Suppress("UNCHECKED_CAST")
     override fun onMethodCall(
@@ -31,7 +52,7 @@ interface GhostenPlayer : MethodChannel.MethodCallHandler {
         result: MethodChannel.Result
     ) {
         when (call.method) {
-            "play" -> player.play()
+            "play" -> play()
             "pause" -> player.pause()
             "next" -> player.seekTo(call.arguments as Int, 0)
             "seekTo" -> player.seekTo((call.arguments as Int).toLong())
@@ -51,11 +72,7 @@ interface GhostenPlayer : MethodChannel.MethodCallHandler {
             )
 
             "setPlaybackSpeed" -> player.setPlaybackSpeed((call.arguments as Double).toFloat())
-            "setPlayerOption" -> setPlayerOption(
-                call.argument("name")!!,
-                call.argument("value")!!
-            )
-
+            "setPlayerConfiguration" -> setPlayerConfiguration(call.arguments as HashMap<String, Any?>)
             "setSubtitleStyle" -> setSubtitleStyle(call.argument("style")!!)
             else -> return result.notImplemented()
         }

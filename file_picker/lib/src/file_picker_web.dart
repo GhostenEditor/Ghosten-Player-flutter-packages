@@ -33,7 +33,15 @@ class FilePickerWeb extends FilePickerPlatform {
   }
 
   @override
-  Future<bool> requestStoragePermission() async => true;
+  Future<List<UsbStorage>?> externalUsbStorages() {
+    return Future.value([]);
+  }
+
+  @override
+  Future<bool> requestStoragePermission() => Future.value(true);
+
+  @override
+  Future<bool> requestStorageManagePermission() => Future.value(true);
 
   @override
   Future<T?> showFilePicker<T>(
@@ -46,7 +54,7 @@ class FilePickerWeb extends FilePickerPlatform {
     required Future<PageData<T>> Function(int) fetchData,
     required ItemWidgetBuilder<T> itemBuilder,
     required FileViewerController<T> controller,
-    EdgeInsets contentPadding = .zero,
+    EdgeInsetsGeometry contentPadding = .zero,
     WidgetBuilder? firstPageProgressIndicatorBuilder,
     WidgetBuilder? newPageProgressIndicatorBuilder,
     WidgetBuilder? noItemsFoundIndicatorBuilder,
