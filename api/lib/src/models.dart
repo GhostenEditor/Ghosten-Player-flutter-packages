@@ -872,6 +872,35 @@ class ScheduleTaskEventData {
   final dynamic data;
 }
 
+class LibrarySyncEventData {
+  LibrarySyncEventData.fromJson(dynamic json) : count = json[0];
+
+  final int count;
+}
+
+class LibraryScrapeEventData {
+  LibraryScrapeEventData.fromJson(dynamic json)
+    : success = json[0],
+      failed = json[1],
+      total = json[2],
+      name = json[3],
+      type = MediaType.values.elementAt(json[4]);
+
+  final int success;
+  final int failed;
+  final int total;
+  final String? name;
+  final MediaType type;
+}
+
+class LibraryPaletteEventData {
+  LibraryPaletteEventData.fromJson(dynamic json) : success = json[0], failed = json[1], total = json[2];
+
+  final int success;
+  final int failed;
+  final int total;
+}
+
 extension on int? {
   Duration toDuration() {
     return Duration(milliseconds: this ?? 0);

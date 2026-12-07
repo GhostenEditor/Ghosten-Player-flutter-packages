@@ -80,8 +80,8 @@ task downloadDependencies {
     group = "build"
 
     def dependencyName = "lib-api-release.aar"
-    def dependencyVersion = "v0.0.10"
-    def dependencySha256 = "8e186f2dff37949fffc7edaae2a6c0a1a23335aa4a4b6841ce104ba87c359d55"
+    def dependencyVersion = "v3.0.0-alpha.0"
+    def dependencySha256 = "a799fa028dca42ce98335fbe63caedd3ea7b88fc1e896fd327cbe0cb1b6a2aea"
     def dependencyUrl = "https://github.com/GhostenEditor/Ghosten-Player-flutter-packages/releases/download/$dependencyVersion/$dependencyName"
     def outputDir = file("$buildDir/output")
     def destination = file("$buildDir/cache/$dependencyName")

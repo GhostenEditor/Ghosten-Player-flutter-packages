@@ -18,7 +18,6 @@ import androidx.media3.common.util.Size
 import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.trackselection.TrackSelector
-import com.ghosten.videoplayer.MPVLib.MpvEvent
 import com.ghosten.videoplayer.MPVLib.MpvFormat
 import org.json.JSONArray
 import java.io.File
@@ -86,6 +85,7 @@ open class MpvBasePlayer(
         Player.Commands.Builder().addAll(permanentAvailableCommands).add(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
             .add(COMMAND_SEEK_TO_DEFAULT_POSITION).add(COMMAND_SEEK_TO_MEDIA_ITEM).build()
     private var mediaItem: MediaItem? = null
+    private var loadedSubtitle: Boolean = false
 
     init {
         trackSelector.parameters = trackSelector.parameters
@@ -398,7 +398,7 @@ open class MpvBasePlayer(
 
             "core-idle" -> {
                 coreIdle = value
-                if(!coreIdle){
+                if (!coreIdle) {
                     surfaceView.setBackgroundColor(Color.TRANSPARENT)
                 }
                 updateStatus()
@@ -435,6 +435,22 @@ open class MpvBasePlayer(
 //        if (eventId == MpvEvent.MPV_EVENT_VIDEO_RECONFIG) {
 //            surfaceView.setBackgroundColor(Color.TRANSPARENT)
 //        }
+        if (eventId == MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED && !loadedSubtitle) {
+            mediaItem?.localConfiguration?.subtitleConfigurations?.forEach { subtitle ->
+                MPVLib.command(
+                    arrayOf(
+                        "sub-add",
+                        subtitle.uri.toString(),
+                        if (subtitle.selectionFlags == C.SELECTION_FLAG_AUTOSELECT) {
+                            "select"
+                        } else {
+                            "select"
+                        },
+                        subtitle.label ?: ""
+                    )
+                )
+            }
+        }
         Log.d("event", "eventId: $eventId")
     }
 
@@ -458,9 +474,6 @@ open class MpvBasePlayer(
     override fun setMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long) {
         this.mediaItem = mediaItems.first()
         val mediaItem = this.mediaItem!!
-//        val subtitles = mediaItem.localConfiguration?.subtitleConfigurations?.map { subtitle ->
-//            subtitle.uri.toString()
-//        }
         MPVLib.command(
             arrayOf(
                 "loadfile",
@@ -470,17 +483,7 @@ open class MpvBasePlayer(
                 "start=${startPositionMs / 1000}"
             )
         )
-        mediaItem.localConfiguration?.subtitleConfigurations?.forEach { subtitle ->
-            MPVLib.command(
-                arrayOf(
-                    "sub-add", subtitle.uri.toString(), if (subtitle.selectionFlags == C.SELECTION_FLAG_AUTOSELECT) {
-                        "select"
-                    } else {
-                        "select"
-                    }, subtitle.label ?: ""
-                )
-            )
-        }
+        loadedSubtitle = false
 
         timeline = SinglePeriodTimeline(
             duration, true, false, false, null, mediaItem

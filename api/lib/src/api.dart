@@ -174,21 +174,27 @@ class Api {
     return client.delete(.scheduleTaskDeleteById, data: {'id': id});
   }
 
-  static Stream<ScheduleTaskEventData> scheduleTaskEvent() {
-    return client
-        .streamWithCallback<ScheduleTaskEventData, dynamic>(client.post(.scheduleTaskEvent), (data) {
-          return ScheduleTaskEventData.fromJson(data);
-        })
-        .doOnData((data) {
-          switch (data.type) {
-            case ScheduleTaskEventType.syncLibrary:
-            case ScheduleTaskEventType.scrapeLibrary:
-            case ScheduleTaskEventType.palette:
-              if (data.subType == .done) {
-                EventDispatcher.add(.library, .update);
-              }
-          }
-        });
+  static Stream<ScheduleTaskEventData> scheduleTaskEvent() async* {
+    var retry = 0;
+    while (retry < 3) {
+      yield* client
+          .streamWithCallback<ScheduleTaskEventData, dynamic>(
+            client.post(.scheduleTaskEvent),
+            ScheduleTaskEventData.fromJson,
+          )
+          .doOnData((data) {
+            switch (data.type) {
+              case ScheduleTaskEventType.syncLibrary:
+              case ScheduleTaskEventType.scrapeLibrary:
+              case ScheduleTaskEventType.palette:
+                if (data.subType == .done) {
+                  EventDispatcher.add(.library, .update);
+                }
+            }
+          });
+      await Future.delayed(const Duration(seconds: 3));
+      retry++;
+    }
   }
 
   /// ScheduleTask End
@@ -696,7 +702,7 @@ class Api {
     return client.streamWithCallback<List<dynamic>, List<dynamic>>(client.post(.dlnaDiscover), (data) => data);
   }
 
-  static Future<void> dlnaSetUri(String id, Uri uri, {String? title, required String playType}) {
+  static Future<void> dlnaSetUri(String id, Uri uri, String playType, {String? title}) {
     return client.post(.dlnaSetUri, data: {'id': id, 'uri': uri.toString(), 'title': title, 'playType': playType});
   }
 
